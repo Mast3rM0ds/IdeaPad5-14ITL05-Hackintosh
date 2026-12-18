@@ -67,3 +67,20 @@ serial and size right before erasing, and you have to type its name (`sdb`) to c
 - Let the NVIDIA card use a Linux driver (nouveau on a fresh Debian is fine): Hardware Sniffer finds GPUs through
   `/sys/class/drm`, so a card with no driver bound is missed.
 - Boot Linux in UEFI mode, the way macOS will boot.
+
+## Copy the EFI to the PC's own drive (dual boot with Fedora)
+
+After macOS is installed and boots from the stick, put OpenCore on the internal drive's EFI partition so the stick isn't needed:
+
+```
+cd ~/IdeaPad5-14ITL05-Hackintosh/1401-linux
+sudo ./install-efi.sh --dry-run     # shows what it will do, changes nothing
+sudo ./install-efi.sh
+```
+
+- It copies only `EFI/OC` onto the EFI partition Fedora already uses (`/boot/efi`) and adds an "OpenCore" entry to the firmware boot menu, first in the order. `EFI/BOOT`, `EFI/fedora` and everything else there are never touched, so Fedora keeps booting.
+- An existing `EFI/OC` is kept as `EFI/OC.old-<time>` (the last two are kept). The copy is verified against the build.
+- OpenCore's picker lists macOS and Fedora. To boot Fedora straight from the firmware instead, pick it in the F11 menu.
+- Undo: `sudo efibootmgr -B -b <number>` (the script prints the number), then delete `EFI/OC` on the ESP.
+- Options: `--esp /dev/nvme0n1p1` (pick the partition yourself), `--src DIR` (another EFI folder), `--no-entry` (copy only). It refuses an EFI partition on a USB disk.
+- Run it from Fedora, booted in UEFI mode. macOS itself needs its own space on the NVMe (APFS, made by the installer's Disk Utility), separate from the EFI partition.
