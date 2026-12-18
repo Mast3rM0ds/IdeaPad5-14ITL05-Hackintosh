@@ -8,7 +8,7 @@
 #   options: --macos 25 (Tahoe, default) | 24 (Sequoia)   --disk /dev/sdX   --new-identity   --yes
 set -euo pipefail
 
-PIN=1699e670c5dcc1f9eacdf98da329c89a8ca79168          # 1401 3.0
+PIN=bd8844fa757f21008e3180bcb84007f56fcff33a          # 1401 main, 2026-12-14 (NullMoth driver v3.4.1)
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORK="${WORK_1401:-$HERE/work}"
 SRC="$WORK/1401"; SCAN="$WORK/scan"; EFI="$WORK/efi"

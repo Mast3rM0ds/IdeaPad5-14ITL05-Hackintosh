@@ -12,7 +12,7 @@
 same layout 1401 writes on Windows) and then calls 1401's own payload step, so the Apple recovery download, the signed
 chunklist checks, the read-back, the EFI copy check and the NullMoth driver on the stick are 1401's code, unchanged.
 
-1401 itself is not copied here: the script downloads it from GitHub at a pinned commit (1401 3.0). 1401 is under the
+1401 itself is not copied here: the script downloads it from GitHub at a pinned commit (1401 of 2026-12-14, NullMoth driver 3.4.1). 1401 is under the
 PolyForm Noncommercial License 1.0.0.
 
 ## Use
