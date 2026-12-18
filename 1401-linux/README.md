@@ -31,6 +31,7 @@ Or step by step: `sudo ./1401-linux.sh scan`, then `build`, then `write`.
 |---|---|
 | `--macos 24` | Sequoia 15 instead of Tahoe 26 (`25`, the default) |
 | `--disk /dev/sdX` | the stick to erase (otherwise you pick it from a list of USB disks) |
+| `--cpus 0-3` | run everything on those CPU cores only: keeps a faulty core away from the checksum checks (check `lscpu -e` for the numbers) |
 | `--new-identity` | new serial numbers instead of the previous build's |
 | `--yes` | do not ask before erasing |
 | `RECOVERY_DIR=/path` (env) | use a `BaseSystem.dmg` + `BaseSystem.chunklist` you already have instead of downloading |
@@ -38,6 +39,13 @@ Or step by step: `sudo ./1401-linux.sh scan`, then `build`, then `write`.
 Missing tools (`pciutils usbutils parted dosfstools git sudo unzip`) are installed with apt, pacman or dnf.
 Everything goes into `work/` next to the script: `work/scan` (Report.json + ACPI), `work/efi/EFI` (the OpenCore
 folder), `work/build.json` (what 1401 decided and which rules fired).
+
+## Recovery download
+
+The macOS recovery image is downloaded to this PC first (`work/recovery-cache`) and checked chunk by chunk against
+Apple's signed chunklist, and only then is the stick erased. If a check fails, the stick is untouched, the script
+retries (up to 6 times) and each try resumes after the last chunk that checked out. A failed hash can also come from a
+faulty CPU core rather than the network: run with `--cpus` on cores you trust.
 
 ## Safety
 

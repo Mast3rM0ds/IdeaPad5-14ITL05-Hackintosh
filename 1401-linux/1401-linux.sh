@@ -6,6 +6,7 @@
 #   sudo ./1401-linux.sh all            scan + build + write (asks which stick)
 #   sudo ./1401-linux.sh scan|build|write
 #   options: --macos 25 (Tahoe, default) | 24 (Sequoia)   --disk /dev/sdX   --new-identity   --yes
+#            --cpus 0-3   run everything on those cores only (keeps a faulty core away from the checksum checks)
 set -euo pipefail
 
 PIN=bd8844fa757f21008e3180bcb84007f56fcff33a          # 1401 main, 2026-12-14 (NullMoth driver v3.4.1)
@@ -17,12 +18,13 @@ die() { echo "STOP $*" >&2; exit 1; }
 info() { echo; echo "== $*"; }
 
 CMD="${1:-}"; shift || true
-MACOS=25; DISK=""; YES=""; NEWID=""
+MACOS=25; DISK=""; YES=""; NEWID=""; CPUS=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --macos) MACOS="$2"; shift 2;;
     --disk) DISK="$2"; shift 2;;
     --yes) YES=--yes; shift;;
+    --cpus) CPUS="$2"; shift 2;;
     --new-identity) NEWID=--new-identity; shift;;
     *) die "unknown option $1";;
   esac
@@ -108,6 +110,12 @@ do_write() {
 }
 
 mkdir -p "$WORK"
+export NM_CACHE_DIR="$WORK/recovery-cache"     # the recovery image waits here (not in tmpfs) and resumes after a failure
+if [ -n "$CPUS" ]; then
+  command -v taskset >/dev/null || die "taskset is missing (package util-linux)"
+  taskset -pc "$CPUS" $$ >/dev/null || die "could not restrict to cores $CPUS"
+  echo "running on cores $CPUS only"
+fi
 deps
 fetch_1401
 case "$CMD" in

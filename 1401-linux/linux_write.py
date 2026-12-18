@@ -142,6 +142,38 @@ def erase(d):
     return part, mnt
 
 
+def make_progress(label):
+    last = [-1]
+
+    def progress(done, total, *_):
+        pct = int(done * 100 / total) if total else 0
+        if pct != last[0]:
+            last[0] = pct
+            print(f"\rPROGRESS {pct}% {label}", end="", flush=True)
+    return progress
+
+
+def download_first(usbwriter, info, tries=6):
+    """1401's own cache_first: the image goes to this PC and is checked chunk by chunk against Apple's signed chunklist
+    BEFORE the stick is touched. A failed check leaves the stick as it was, and the next try resumes after the last
+    chunk that checked out. Retried here because on a PC with a flaky core or network one chunk can fail by chance."""
+    if info.get("local") or not hasattr(usbwriter, "cache_first"):
+        return info
+    for attempt in range(1, tries + 1):
+        try:
+            local, _folder = usbwriter.cache_first(info, make_progress("downloading macOS recovery from Apple to this PC"))
+            print("", flush=True)
+            return local
+        except usbwriter.UsbError as e:
+            print("", flush=True)
+            if attempt == tries:
+                die(f"the recovery image would not pass Apple's checks after {tries} tries: {e}\n"
+                    "The stick was not touched. If the same chunk keeps failing, try a phone hotspot or VPN, or run with "
+                    "--cpus 0-3 so the checks run on cores 0-3 only (a faulty CPU core can fail a hash by itself).")
+            print(f"RETRY {attempt}/{tries - 1}: {str(e)[:160]} - trying again, resuming after the last checked chunk", flush=True)
+            time.sleep(3)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--p1401", required=True, help="1401 checkout (the folder that has p1401/ in it)")
@@ -183,19 +215,15 @@ def main():
         ready = apple.preflight(info)
         print(f"OK Apple is serving {info['name']} ({ready['bytes'] / GiB:.2f} GiB, signed chunklist verified)", flush=True)
 
+    info = download_first(usbwriter, info)
+
     if not a.yes:
         print(f"\nEVERYTHING on {describe(d)} will be erased.")
         if input(f"Type {d['name']} to erase it: ").strip() != d["name"]:
             die("not confirmed. Nothing was erased.")
 
     part, mnt = erase(d)
-    last = [-1]
-
-    def progress(done, total, *_):
-        pct = int(done * 100 / total) if total else 0
-        if pct != last[0]:
-            last[0] = pct
-            print(f"\rPROGRESS {pct}% downloading macOS recovery from Apple", end="", flush=True)
+    progress = make_progress("writing the macOS recovery image to the stick")
 
     try:
         res = usbwriter._write_payload(mnt, a.efi, info, progress, handoff, describe(d), machine_handoff.opt_in(arm_apps=False))
