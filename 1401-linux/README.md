@@ -40,6 +40,15 @@ Missing tools (`pciutils usbutils parted dosfstools git sudo unzip`) are install
 Everything goes into `work/` next to the script: `work/scan` (Report.json + ACPI), `work/efi/EFI` (the OpenCore
 folder), `work/build.json` (what 1401 decided and which rules fired).
 
+## Changing the core count later
+
+The AMD patches in the EFI carry the number of CPU cores, and it must equal the number the BIOS has switched on. To
+change it without a rebuild (run on the machine that has the stick or the EFI partition mounted):
+
+```bash
+python3 set-cores.py /path/to/EFI/OC/config.plist 6      # or 4; a backup config.plist.bak is kept
+```
+
 ## Recovery download
 
 The macOS recovery image is downloaded to this PC first (`work/recovery-cache`) and checked chunk by chunk against
